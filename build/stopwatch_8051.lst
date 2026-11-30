@@ -1,0 +1,155 @@
+﻿8051 ASSEMBLY LISTING - STOPWATCH AT89S52 (SS.cc)
+========================================================================
+ADDR    MACHINE CODE            INSTRUCTION
+------------------------------------------------------------------------
+0000H   02 00 30                LJMP MAIN_INIT
+000BH   02 00 AC                LJMP TIMER0_ISR
+0030H   75 81 5F                MOV SP, #5FH
+0033H   75 A0 FF                MOV SEG_PORT, #0FFH
+0036H   75 B0 FF                MOV SCAN_PORT, #0FFH
+0039H   C2 00                   CLR RUN_FLAG
+003BH   75 30 00                MOV CENTI_SEC, #00H
+003EH   75 31 00                MOV SECOND, #00H
+0041H   75 32 00                MOV TICK_2M5, #00H
+0044H   75 33 00                MOV SCAN_IDX, #00H
+0047H   75 34 00                MOV LED1_BUF, #00H
+004AH   75 35 00                MOV LED2_BUF, #00H
+004DH   75 36 00                MOV LED3_BUF, #00H
+0050H   75 37 00                MOV LED4_BUF, #00H
+0053H   75 89 01                MOV TMOD, #01H
+0056H   75 8C F6                MOV TH0, #T0_RELOAD_H
+0059H   75 8A 43                MOV TL0, #T0_RELOAD_L
+005CH   C2 8D                   CLR TF0
+005EH   D2 A9                   SETB ET0
+0060H   D2 AF                   SETB EA
+0062H   D2 8C                   SETB TR0
+0064H   20 B0 0C                JB BTN_START, CHECK_STOP
+0067H   31 4C                   ACALL DELAY_20MS
+0069H   20 B0 07                JB BTN_START, CHECK_STOP
+006CH   D2 00                   SETB RUN_FLAG
+006EH   30 B0 FD                JNB BTN_START, WAIT_REL_START
+0071H   31 4C                   ACALL DELAY_20MS
+0073H   20 B1 0C                JB BTN_STOP, CHECK_RESET
+0076H   31 4C                   ACALL DELAY_20MS
+0078H   20 B1 07                JB BTN_STOP, CHECK_RESET
+007BH   C2 00                   CLR RUN_FLAG
+007DH   30 B1 FD                JNB BTN_STOP, WAIT_REL_STOP
+0080H   31 4C                   ACALL DELAY_20MS
+0082H   20 B2 DF                JB BTN_RESET, MAIN_LOOP
+0085H   31 4C                   ACALL DELAY_20MS
+0087H   20 B2 DA                JB BTN_RESET, MAIN_LOOP
+008AH   C2 00                   CLR RUN_FLAG
+008CH   C2 AF                   CLR EA
+008EH   75 32 00                MOV TICK_2M5, #00H
+0091H   75 30 00                MOV CENTI_SEC, #00H
+0094H   75 31 00                MOV SECOND, #00H
+0097H   75 34 00                MOV LED1_BUF, #00H
+009AH   75 35 00                MOV LED2_BUF, #00H
+009DH   75 36 00                MOV LED3_BUF, #00H
+00A0H   75 37 00                MOV LED4_BUF, #00H
+00A3H   D2 AF                   SETB EA
+00A5H   30 B2 FD                JNB BTN_RESET, WAIT_REL_RESET
+00A8H   31 4C                   ACALL DELAY_20MS
+00AAH   80 B8                   SJMP MAIN_LOOP
+00ACH   C2 8C                   CLR TR0
+00AEH   75 8C F6                MOV TH0, #T0_RELOAD_H
+00B1H   75 8A 43                MOV TL0, #T0_RELOAD_L
+00B4H   D2 8C                   SETB TR0
+00B6H   C0 E0                   PUSH ACC
+00B8H   C0 D0                   PUSH PSW
+00BAH   C0 F0                   PUSH B
+00BCH   C0 82                   PUSH DPL
+00BEH   C0 83                   PUSH DPH
+00C0H   43 B0 F0                ORL SCAN_PORT, #0F0H
+00C3H   90 01 55                MOV DPTR, #SEG_TABLE
+00C6H   E5 33                   MOV A, SCAN_IDX
+00C8H   60 08                   JZ SCAN_DIGIT_1
+00CAH   14                      DEC A
+00CBH   60 11                   JZ SCAN_DIGIT_2
+00CDH   14                      DEC A
+00CEH   60 1C                   JZ SCAN_DIGIT_3
+00D0H   80 26                   SJMP SCAN_DIGIT_4
+00D2H   E5 34                   MOV A, LED1_BUF
+00D4H   93                      MOVC A, @A+DPTR
+00D5H   F5 A0                   MOV SEG_PORT, A
+00D7H   C2 B4                   CLR SCAN_LED1
+00D9H   75 33 01                MOV SCAN_IDX, #01H
+00DCH   80 24                   SJMP CHECK_10MS_TICK
+00DEH   E5 35                   MOV A, LED2_BUF
+00E0H   93                      MOVC A, @A+DPTR
+00E1H   54 7F                   ANL A, #7FH
+00E3H   F5 A0                   MOV SEG_PORT, A
+00E5H   C2 B5                   CLR SCAN_LED2
+00E7H   75 33 02                MOV SCAN_IDX, #02H
+00EAH   80 16                   SJMP CHECK_10MS_TICK
+00ECH   E5 36                   MOV A, LED3_BUF
+00EEH   93                      MOVC A, @A+DPTR
+00EFH   F5 A0                   MOV SEG_PORT, A
+00F1H   C2 B6                   CLR SCAN_LED3
+00F3H   75 33 03                MOV SCAN_IDX, #03H
+00F6H   80 0A                   SJMP CHECK_10MS_TICK
+00F8H   E5 37                   MOV A, LED4_BUF
+00FAH   93                      MOVC A, @A+DPTR
+00FBH   F5 A0                   MOV SEG_PORT, A
+00FDH   C2 B7                   CLR SCAN_LED4
+00FFH   75 33 00                MOV SCAN_IDX, #00H
+0102H   30 00 3C                JNB RUN_FLAG, ISR_EXIT
+0105H   05 32                   INC TICK_2M5
+0107H   E5 32                   MOV A, TICK_2M5
+0109H   B4 04 35                CJNE A, #04H, ISR_EXIT
+010CH   75 32 00                MOV TICK_2M5, #00H
+010FH   05 30                   INC CENTI_SEC
+0111H   E5 30                   MOV A, CENTI_SEC
+0113H   B4 64 20                CJNE A, #100, UPDATE_CENTI_BUF
+0116H   75 30 00                MOV CENTI_SEC, #00H
+0119H   75 36 00                MOV LED3_BUF, #00H
+011CH   75 37 00                MOV LED4_BUF, #00H
+011FH   05 31                   INC SECOND
+0121H   E5 31                   MOV A, SECOND
+0123H   B4 3C 03                CJNE A, #60, UPDATE_SEC_BUF
+0126H   75 31 00                MOV SECOND, #00H
+0129H   E5 31                   MOV A, SECOND
+012BH   75 F0 0A                MOV B, #10
+012EH   84                      DIV AB
+012FH   F5 34                   MOV LED1_BUF, A
+0131H   85 F0 35                MOV LED2_BUF, B
+0134H   80 0B                   SJMP ISR_EXIT
+0136H   E5 30                   MOV A, CENTI_SEC
+0138H   75 F0 0A                MOV B, #10
+013BH   84                      DIV AB
+013CH   F5 36                   MOV LED3_BUF, A
+013EH   85 F0 37                MOV LED4_BUF, B
+0141H   D0 83                   POP DPH
+0143H   D0 82                   POP DPL
+0145H   D0 F0                   POP B
+0147H   D0 D0                   POP PSW
+0149H   D0 E0                   POP ACC
+014BH   32                      RETI
+014CH   7E 28                   MOV R6, #40
+014EH   7F FA                   MOV R7, #250
+0150H   DF FE                   DJNZ R7, $
+0152H   DE FA                   DJNZ R6, DL_OUTER
+0154H   22                      RET
+0155H   C0 F9 A4 B0 99 92 82 F8 80 90DB 0C0H, 0F9H, 0A4H, 0B0H, 099H, 092H, 082H, 0F8H, 080H, 090H
+
+SYMBOL TABLE (LABELS):
+--------------------------------
+MAIN_INIT            = 0030H
+MAIN_LOOP            = 0064H
+WAIT_REL_START       = 006EH
+CHECK_STOP           = 0073H
+WAIT_REL_STOP        = 007DH
+CHECK_RESET          = 0082H
+WAIT_REL_RESET       = 00A5H
+TIMER0_ISR           = 00ACH
+SCAN_DIGIT_1         = 00D2H
+SCAN_DIGIT_2         = 00DEH
+SCAN_DIGIT_3         = 00ECH
+SCAN_DIGIT_4         = 00F8H
+CHECK_10MS_TICK      = 0102H
+UPDATE_SEC_BUF       = 0129H
+UPDATE_CENTI_BUF     = 0136H
+ISR_EXIT             = 0141H
+DELAY_20MS           = 014CH
+DL_OUTER             = 014EH
+SEG_TABLE            = 0155H
